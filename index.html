@@ -474,22 +474,39 @@
                 <!-- Left: Quick Add Transaction Form -->
                 <div class="lg:col-span-4 bg-white rounded-2xl p-6 card-shadow border border-slate-100 h-fit">
                     <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-plus-circle text-emerald-600"></i> Thêm Giao Dịch Mới
+                        <i class="fa-solid fa-plus-circle text-emerald-600"></i> Ghi Nhận Dòng Tiền
                     </h3>
+                    <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl mb-4">
+                        <button type="button" data-mode="expense" onclick="setTxMode('expense')" class="tx-mode-btn">💸 Chi tiền</button>
+                        <button type="button" data-mode="income" onclick="setTxMode('income')" class="tx-mode-btn">💰 Thu tiền</button>
+                        <button type="button" data-mode="transfer" onclick="setTxMode('transfer')" class="tx-mode-btn">🔁 Chuyển</button>
+                    </div>
                     <form id="transaction-form" onsubmit="addTransaction(event)" class="space-y-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Số tiền (VND) *</label>
                             <div class="relative">
-                                <input type="text" id="tx-amount" required oninput="formatCurrencyInput(this)"
-                                    class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" 
+                                <input type="text" inputmode="numeric" id="tx-amount" required oninput="formatCurrencyInput(this); updateTxBalanceInfo()"
+                                    class="w-full pl-3.5 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"
                                     placeholder="250.000">
                                 <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">₫</span>
                             </div>
                         </div>
 
                         <div>
+                            <label id="tx-from-label" class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Chi từ tài khoản *</label>
+                            <select id="tx-account" onchange="updateTxBalanceInfo()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></select>
+                        </div>
+
+                        <div id="tx-to-wrap" style="display:none">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Chuyển đến tài khoản *</label>
+                            <select id="tx-account-to" onchange="updateTxBalanceInfo()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></select>
+                        </div>
+
+                        <div id="tx-balance-info" class="text-xs text-slate-500 space-y-1 p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
+
+                        <div id="tx-cat-wrap">
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Thuộc Quỹ Ngân Sách *</label>
-                            <select id="tx-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <select id="tx-category" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
                                 <option value="needs">🏠 Thiết yếu (Ăn uống, nhà ở, hóa đơn...)</option>
                                 <option value="wants">🛍️ Tiêu dùng & Mua sắm (Giải trí, quần áo...)</option>
                                 <option value="investments">📈 Đầu tư & Tích lũy (Chứng khoán, tiết kiệm...)</option>
@@ -498,27 +515,16 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1 mb-1.5">Chi từ tài khoản</label>
-                            <select id="tx-account" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></select>
-                        </div>
-
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Ghi chú giao dịch *</label>
-                            <input type="text" id="tx-note" required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" 
-                                placeholder="VD: Tiền thuê trọ, Mua ETF VFMVN30...">
+                            <label id="tx-note-label" class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Ghi chú giao dịch *</label>
+                            <input type="text" id="tx-note" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="VD: Tiền thuê trọ...">
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Ngày giao dịch</label>
-                            <input type="date" id="tx-date" required
-                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <input type="date" id="tx-date" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
                         </div>
 
-                        <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-check"></i> Lưu Giao Dịch
-                        </button>
+                        <button id="tx-submit" type="submit"><i class="fa-solid fa-check"></i> <span id="tx-submit-label">Lưu</span></button>
                     </form>
                 </div>
 
@@ -526,23 +532,36 @@
                 <div class="lg:col-span-8 bg-white rounded-2xl p-6 card-shadow border border-slate-100">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                         <div>
-                            <h3 class="text-lg font-bold text-slate-800">Lịch Sử Giao Dịch</h3>
-                            <p class="text-xs text-slate-500">Quản lý chi tiết các khoản đã chi tiêu và chuyển vào quỹ đầu tư</p>
+                            <h3 class="text-lg font-bold text-slate-800">Sổ Thu - Chi - Chuyển Tiền</h3>
+                            <p class="text-xs text-slate-500">Mỗi dòng ghi rõ tiền vào hoặc ra từ tiền mặt hay tài khoản ngân hàng nào</p>
                         </div>
                         <button onclick="exportTransactionsCSV()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto transition">
                             <i class="fa-solid fa-file-csv text-emerald-600"></i> Xuất CSV
                         </button>
                     </div>
 
+                    <!-- Số dư các tài khoản -->
+                    <div class="mb-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <p class="text-xs font-bold text-slate-500 uppercase">Số dư các tài khoản</p>
+                            <p class="text-xs text-slate-500">Tổng: <strong id="tx-strip-total" class="text-slate-800">0 ₫</strong></p>
+                        </div>
+                        <div id="tx-account-strip" class="flex gap-2 overflow-x-auto pb-1"></div>
+                    </div>
+
                     <!-- Search & Filter Bar -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-                        <div class="sm:col-span-2 relative">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                        <div class="col-span-2 lg:col-span-4 relative">
                             <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                            <input type="text" id="tx-search" oninput="renderTransactions()" 
-                                class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500" 
+                            <input type="text" id="tx-search" oninput="renderTransactions()"
+                                class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-emerald-500"
                                 placeholder="Tìm kiếm theo nội dung ghi chú...">
                         </div>
-                        <select id="tx-filter-category" onchange="renderTransactions()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none focus:border-emerald-500">
+                        <select id="tx-filter-type" onchange="renderTransactions()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none">
+                            <option value="all">Tất cả loại</option><option value="expense">💸 Chi tiền</option><option value="income">💰 Thu tiền</option><option value="transfer">🔁 Chuyển tiền</option>
+                        </select>
+                        <select id="tx-filter-account" onchange="renderTransactions()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none"></select>
+                        <select id="tx-filter-category" onchange="renderTransactions()" class="col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none">
                             <option value="all">Tất cả danh mục quỹ</option>
                             <option value="needs">🏠 Thiết yếu</option>
                             <option value="wants">🛍️ Tiêu dùng & Mua sắm</option>
@@ -558,6 +577,7 @@
                                 <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                                     <th class="py-3 px-2">Ngày</th>
                                     <th class="py-3 px-2">Nội dung</th>
+                                    <th class="py-3 px-2">Dòng tiền</th>
                                     <th class="py-3 px-2">Quỹ</th>
                                     <th class="py-3 px-2 text-right">Số tiền</th>
                                     <th class="py-3 px-2 text-center">Xóa</th>
@@ -962,7 +982,7 @@
         function normalizeState(st) {
             if (st && Array.isArray(st.investments)) st.investments.forEach(normalizeInvestment);
             st.settings = Object.assign({}, DEFAULT_SETTINGS, st.settings || {});
-            ['accounts', 'incomes', 'loans'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
+            ['accounts', 'incomes', 'loans', 'transfers'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
             st.loans.forEach(l => { if (!l.method) l.method = 'bullet'; if (l.paidPeriods == null) l.paidPeriods = l.paid ? 1 : 0; });
             return st;
         }
@@ -979,10 +999,10 @@
             return {
                 monthlyIncome: 18000000,
                 accounts: [
-                    { id: 'ac_1', type: 'cash', bank: '', name: 'Tiền mặt', opening: 2000000 },
+                    { id: 'ac_1', type: 'cash', bank: '', name: 'Tiền mặt', opening: 5000000 },
                     { id: 'ac_2', type: 'bank', bank: 'Vietcombank', name: 'TK lương', opening: 12000000 },
                     { id: 'ac_3', type: 'bank', bank: 'Techcombank', name: 'TK tiết kiệm', opening: 25000000 },
-                    { id: 'ac_4', type: 'wallet', bank: 'Momo', name: 'Ví Momo', opening: 500000 }
+                    { id: 'ac_4', type: 'wallet', bank: 'Momo', name: 'Ví Momo', opening: 3000000 }
                 ],
                 incomes: [],
                 loans: [
@@ -1026,7 +1046,10 @@
             } catch (e) {
                 console.error('Lỗi đọc dữ liệu:', e);
             }
-            return normalizeState(getDefaultSampleData());
+            const sample = getDefaultSampleData();
+            const accs = ['ac_2', 'ac_1', 'ac_2', 'ac_4', 'ac_3'];
+            sample.transactions.forEach((t, i) => { t.accountId = accs[i % accs.length]; });
+            return normalizeState(sample);
         }
 
         function saveData() {
@@ -1332,95 +1355,178 @@
             });
         }
 
-        // ==================== TRANSACTIONS LOGIC ====================
+        // ==================== SỔ THU - CHI - CHUYỂN TIỀN ====================
+        let txMode = 'expense';
+        const TX_MODES = {
+            expense: { from: 'Chi từ tài khoản *', btn: 'Lưu khoản chi', color: 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20', noteLabel: 'Ghi chú giao dịch *', notePh: 'VD: Tiền thuê trọ, ăn trưa...' },
+            income: { from: 'Nhận vào tài khoản *', btn: 'Lưu khoản thu', color: 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20', noteLabel: 'Nguồn thu / ghi chú', notePh: 'VD: Lương tháng 12, thưởng...' },
+            transfer: { from: 'Chuyển từ tài khoản *', btn: 'Lưu chuyển tiền', color: 'bg-sky-600 hover:bg-sky-700 shadow-sky-600/20', noteLabel: 'Ghi chú (không bắt buộc)', notePh: 'VD: Rút ATM, gửi vào tiết kiệm...' }
+        };
+        const KIND_META = {
+            expense: { label: 'Chi', badge: 'bg-rose-50 text-rose-700' },
+            income: { label: 'Thu', badge: 'bg-emerald-50 text-emerald-700' },
+            transfer: { label: 'Chuyển', badge: 'bg-sky-50 text-sky-700' }
+        };
+        function accIcon(a) { return ({ bank: '🏦', cash: '💵', wallet: '📱' })[a && a.type] || '🏦'; }
+        function accountChip(id) {
+            const a = appState.accounts.find(x => x.id === id);
+            return a ? accIcon(a) + ' ' + esc(accountName(id)) : '<span class="text-slate-400">Tài khoản đã xóa</span>';
+        }
+        function setTxMode(m) {
+            txMode = m;
+            const c = TX_MODES[m];
+            document.querySelectorAll('.tx-mode-btn').forEach(b => {
+                b.className = 'tx-mode-btn py-2 rounded-lg text-xs font-semibold transition ' + (b.dataset.mode === m ? 'bg-white shadow text-slate-800' : 'text-slate-500');
+            });
+            document.getElementById('tx-cat-wrap').style.display = m === 'expense' ? '' : 'none';
+            document.getElementById('tx-to-wrap').style.display = m === 'transfer' ? '' : 'none';
+            document.getElementById('tx-from-label').textContent = c.from;
+            document.getElementById('tx-note-label').textContent = c.noteLabel;
+            const note = document.getElementById('tx-note');
+            note.placeholder = c.notePh; note.required = (m === 'expense');
+            document.getElementById('tx-submit').className = 'w-full py-3 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 ' + c.color;
+            document.getElementById('tx-submit-label').textContent = c.btn;
+            updateTxBalanceInfo();
+        }
+        function updateTxBalanceInfo() {
+            const el = document.getElementById('tx-balance-info');
+            if (!el) return;
+            if (!appState.accounts.length) {
+                el.innerHTML = '<span class="text-amber-600">Chưa có tài khoản nào. Hãy thêm Tiền mặt hoặc tài khoản ngân hàng ở tab Tổng Quan.</span>';
+                return;
+            }
+            const amt = parseCurrencyString(document.getElementById('tx-amount').value) || 0;
+            const line = (id, delta) => {
+                const a = appState.accounts.find(x => x.id === id);
+                if (!a) return '';
+                const b = accountBalance(a), after = b + delta;
+                return `<div>${accIcon(a)} <strong>${esc(accountName(id))}</strong>: ${formatVND(b)} → <strong class="${after < 0 ? 'text-rose-600' : 'text-slate-800'}">${formatVND(after)}</strong></div>`;
+            };
+            const from = document.getElementById('tx-account').value, to = document.getElementById('tx-account-to').value;
+            el.innerHTML = txMode === 'expense' ? line(from, -amt) : txMode === 'income' ? line(from, amt)
+                : line(from, -amt) + (to && to !== from ? line(to, amt) : '');
+        }
+        function guardBalance(accountId, amount, go) {
+            const a = appState.accounts.find(x => x.id === accountId);
+            if (!a) return go();
+            const bal = accountBalance(a);
+            if (bal - amount >= 0) return go();
+            openConfirmModal({
+                title: 'Số dư không đủ',
+                message: `"${esc(accountName(accountId))}" chỉ còn ${formatVND(bal)}. Giao dịch này sẽ làm số dư thành ${formatVND(bal - amount)}. Bạn vẫn muốn ghi nhận?`,
+                iconHtml: '<i class="fa-solid fa-triangle-exclamation"></i>', iconBg: 'bg-amber-100 text-amber-600',
+                confirmText: 'Vẫn ghi nhận', confirmColor: 'bg-amber-600 hover:bg-amber-700', onConfirm: go
+            });
+        }
         function addTransaction(e) {
             e.preventDefault();
             const amount = parseCurrencyString(document.getElementById('tx-amount').value);
-            const category = document.getElementById('tx-category').value;
             const note = document.getElementById('tx-note').value.trim();
             const date = document.getElementById('tx-date').value;
-
-            if (amount <= 0) {
-                showToast('Vui lòng nhập số tiền hợp lệ!', 'error');
-                return;
-            }
-
-            const newTx = {
-                id: 'tx_' + Date.now(),
-                amount,
-                category,
-                note,
-                date,
-                accountId: document.getElementById('tx-account').value || null
+            const from = document.getElementById('tx-account').value, to = document.getElementById('tx-account-to').value;
+            if (amount <= 0) { showToast('Vui lòng nhập số tiền hợp lệ!', 'error'); return; }
+            if (!appState.accounts.length || !from) { showToast('Hãy chọn Tiền mặt hoặc tài khoản cho giao dịch này!', 'error'); return; }
+            const balOf = id => formatVND(accountBalance(appState.accounts.find(a => a.id === id)));
+            const done = (msg, type) => {
+                saveData();
+                document.getElementById('tx-amount').value = ''; document.getElementById('tx-note').value = '';
+                updateAllUI(); showToast(msg, type);
             };
-
-            appState.transactions.unshift(newTx);
-            saveData();
-
-            // Check budget warning
-            const budget = (appState.monthlyIncome * (appState.allocations[category] || 0)) / 100;
-            const totalSpentInCat = appState.transactions
-                .filter(t => t.category === category)
-                .reduce((sum, t) => sum + t.amount, 0);
-
-            if (totalSpentInCat > budget && category !== 'investments') {
-                showToast(`Cảnh báo: Quỹ "${FUND_META[category].name}" đã vượt định mức!`, 'warning');
+            if (txMode === 'expense') {
+                const category = document.getElementById('tx-category').value;
+                guardBalance(from, amount, () => {
+                    appState.transactions.unshift({ id: 'tx_' + Date.now(), amount, category, note, date, accountId: from });
+                    const budget = (appState.monthlyIncome * (appState.allocations[category] || 0)) / 100;
+                    const spent = appState.transactions.filter(t => t.category === category).reduce((t, x) => t + x.amount, 0);
+                    const base = `Đã chi ${formatVND(amount)} từ ${accountName(from)}. Số dư còn ${balOf(from)}`;
+                    if (spent > budget && category !== 'investments') done(`${base}. Cảnh báo: quỹ "${FUND_META[category].name}" đã vượt định mức!`, 'warning');
+                    else done(base);
+                });
+            } else if (txMode === 'income') {
+                appState.incomes.unshift({ id: 'in_' + Date.now(), accountId: from, amount, source: note || 'Thu nhập', date });
+                appState.monthlyIncome = (appState.monthlyIncome || 0) + amount;
+                done(`Đã nhận ${formatVND(amount)} vào ${accountName(from)}. Số dư: ${balOf(from)}`);
             } else {
-                showToast('Đã ghi nhận giao dịch mới!');
+                if (!to || to === from) { showToast('Hãy chọn tài khoản đến khác tài khoản nguồn!', 'error'); return; }
+                guardBalance(from, amount, () => {
+                    appState.transfers.unshift({ id: 'tf_' + Date.now(), fromId: from, toId: to, amount, note, date });
+                    done(`Đã chuyển ${formatVND(amount)}: ${accountName(from)} → ${accountName(to)}`);
+                });
             }
-
-            document.getElementById('tx-amount').value = '';
-            document.getElementById('tx-note').value = '';
-            updateAllUI();
         }
-
-        function deleteTransaction(id) {
-            appState.transactions = appState.transactions.filter(t => t.id !== id);
-            saveData();
-            showToast('Đã xóa giao dịch.');
-            updateAllUI();
+        function deleteLedgerItem(kind, id) {
+            if (kind === 'expense') appState.transactions = appState.transactions.filter(t => t.id !== id);
+            else if (kind === 'transfer') appState.transfers = appState.transfers.filter(t => t.id !== id);
+            else { deleteIncome(id); showToast('Đã xóa giao dịch.'); return; }
+            saveData(); showToast('Đã xóa giao dịch.'); updateAllUI();
         }
-
+        function assignTxAccount(id, accountId) {
+            const tx = appState.transactions.find(t => t.id === id);
+            if (!tx || !accountId) return;
+            tx.accountId = accountId; saveData(); updateAllUI();
+            showToast('Đã gán khoản chi cho ' + accountName(accountId));
+        }
+        function filterByAccount(id) {
+            document.getElementById('tx-filter-account').value = id; renderTransactions();
+        }
+        function ledgerItems() {
+            const seq = id => parseInt(String(id).split('_')[1], 10) || 0;
+            const out = [];
+            appState.transactions.forEach(t => out.push({ kind: 'expense', id: t.id, date: t.date || '', text: t.note || '', amount: t.amount, category: t.category, accountId: t.accountId }));
+            appState.incomes.forEach(i => out.push({ kind: 'income', id: i.id, date: i.date || '', text: i.source || '', amount: i.amount, accountId: i.accountId }));
+            appState.transfers.forEach(t => out.push({ kind: 'transfer', id: t.id, date: t.date || '', text: t.note || '', amount: t.amount, accountId: t.fromId, toId: t.toId }));
+            return out.sort((a, b) => b.date.localeCompare(a.date) || seq(b.id) - seq(a.id));
+        }
+        function renderTxStrip() {
+            const el = document.getElementById('tx-account-strip');
+            if (!el) return;
+            let total = 0;
+            el.innerHTML = appState.accounts.map(a => {
+                const b = accountBalance(a); total += b;
+                return `<button type="button" onclick="filterByAccount('${a.id}')" class="shrink-0 text-left px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-xs hover:border-emerald-400 transition">
+                    <div class="text-slate-500 whitespace-nowrap">${accIcon(a)} ${esc(a.bank ? a.bank + ' · ' + a.name : a.name)}</div>
+                    <div class="font-bold ${b < 0 ? 'text-rose-600' : 'text-slate-800'}">${formatVND(b)}</div></button>`;
+            }).join('') || '<p class="text-xs text-slate-400">Chưa có tài khoản nào.</p>';
+            document.getElementById('tx-strip-total').textContent = formatVND(total);
+        }
         function renderTransactions() {
             const tbody = document.getElementById('transaction-list-body');
             const emptyState = document.getElementById('empty-tx-state');
-            const searchQuery = document.getElementById('tx-search').value.toLowerCase();
-            const filterCat = document.getElementById('tx-filter-category').value;
-
-            const filtered = appState.transactions.filter(tx => {
-                const matchCat = filterCat === 'all' || tx.category === filterCat;
-                const matchText = tx.note.toLowerCase().includes(searchQuery);
-                return matchCat && matchText;
+            const q = document.getElementById('tx-search').value.toLowerCase();
+            const fType = document.getElementById('tx-filter-type').value;
+            const fAcc = document.getElementById('tx-filter-account').value || 'all';
+            const fCat = document.getElementById('tx-filter-category').value;
+            const items = ledgerItems().filter(it => {
+                if (fType !== 'all' && it.kind !== fType) return false;
+                if (fCat !== 'all' && (it.kind !== 'expense' || it.category !== fCat)) return false;
+                if (fAcc !== 'all' && it.accountId !== fAcc && it.toId !== fAcc) return false;
+                return it.text.toLowerCase().includes(q);
             });
-
             tbody.innerHTML = '';
-            if (filtered.length === 0) {
-                emptyState.classList.remove('hidden');
-                return;
-            }
+            if (!items.length) { emptyState.classList.remove('hidden'); return; }
             emptyState.classList.add('hidden');
-
-            filtered.forEach(tx => {
-                const fund = FUND_META[tx.category] || FUND_META.needs;
-                const formattedDate = tx.date ? tx.date.split('-').reverse().join('/') : '';
-                
+            items.forEach(it => {
+                const km = KIND_META[it.kind];
+                const fund = it.kind === 'expense' ? (FUND_META[it.category] || FUND_META.needs) : null;
+                let flow;
+                if (it.kind === 'transfer') flow = `${accountChip(it.accountId)} <span class="text-slate-400">→</span> ${accountChip(it.toId)}`;
+                else if (it.accountId) flow = (it.kind === 'expense' ? 'Từ ' : 'Vào ') + accountChip(it.accountId);
+                else flow = `<select onchange="assignTxAccount('${it.id}', this.value)" class="px-2 py-1 text-xs bg-amber-50 border border-amber-300 rounded-lg text-slate-700"><option value="">Chọn tài khoản…</option>${appState.accounts.map(a => `<option value="${esc(a.id)}">${esc(accIcon(a) + ' ' + accountName(a.id))}</option>`).join('')}</select>`;
+                const amountHtml = it.kind === 'expense' ? `<span class="text-rose-600">-${formatVND(it.amount)}</span>`
+                    : it.kind === 'income' ? `<span class="text-emerald-600">+${formatVND(it.amount)}</span>` : `<span class="text-sky-600">⇄ ${formatVND(it.amount)}</span>`;
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50/80 transition';
                 tr.innerHTML = `
-                    <td class="py-3 px-2 text-xs text-slate-500 whitespace-nowrap">${formattedDate}</td>
-                    <td class="py-3 px-2 font-medium text-slate-800">${tx.note}${tx.accountId ? '<div class="text-[11px] text-slate-400 font-normal">' + esc(accountName(tx.accountId)) + '</div>' : ''}</td>
-                    <td class="py-3 px-2 whitespace-nowrap">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${fund.bgLight} ${fund.textCol}">
-                            <i class="fa-solid ${fund.icon} text-[10px]"></i> ${fund.name.split(' ')[0]}
-                        </span>
-                    </td>
-                    <td class="py-3 px-2 text-right font-bold text-slate-800 whitespace-nowrap">${formatVND(tx.amount)}</td>
+                    <td class="py-3 px-2 text-xs text-slate-500 whitespace-nowrap">${fmtDMY(it.date)}</td>
+                    <td class="py-3 px-2 font-medium text-slate-800"><span class="inline-block px-2 py-0.5 mr-1.5 rounded-md text-[10px] font-bold ${km.badge}">${km.label}</span>${esc(it.text) || '<span class="text-slate-400">—</span>'}</td>
+                    <td class="py-3 px-2 text-xs text-slate-600 whitespace-nowrap">${flow}</td>
+                    <td class="py-3 px-2 whitespace-nowrap">${fund ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold ${fund.bgLight} ${fund.textCol}"><i class="fa-solid ${fund.icon} text-[10px]"></i> ${fund.name.split(' ')[0]}</span>` : '<span class="text-slate-300">—</span>'}</td>
+                    <td class="py-3 px-2 text-right font-bold whitespace-nowrap">${amountHtml}</td>
                     <td class="py-3 px-2 text-center">
-                        <button onclick="deleteTransaction('${tx.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition" title="Xóa">
+                        <button onclick="deleteLedgerItem('${it.kind}', '${it.id}')" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition" title="Xóa">
                             <i class="fa-solid fa-trash-can text-xs"></i>
                         </button>
-                    </td>
-                `;
+                    </td>`;
                 tbody.appendChild(tr);
             });
         }
@@ -1853,15 +1959,14 @@
         }
 
         function exportTransactionsCSV() {
-            if (appState.transactions.length === 0) {
-                showToast('Không có giao dịch nào để xuất!', 'warning');
-                return;
-            }
-            let csvContent = '\uFEFFNgày,Quỹ ngân sách,Nội dung,Số tiền (VND)\n';
-            appState.transactions.forEach(tx => {
-                const fundName = FUND_META[tx.category]?.name || tx.category;
-                const cleanNote = `"${tx.note.replace(/"/g, '""')}"`;
-                csvContent += `${tx.date},"${fundName}",${cleanNote},${tx.amount}\n`;
+            const items = ledgerItems();
+            if (!items.length) { showToast('Không có giao dịch nào để xuất!', 'warning'); return; }
+            const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+            const KL = { expense: 'Chi', income: 'Thu', transfer: 'Chuyển' };
+            let csvContent = '\uFEFFNgày,Loại,Nội dung,Quỹ ngân sách,Từ / Vào tài khoản,Đến tài khoản,Số tiền (VND)\n';
+            items.forEach(it => {
+                const fundName = it.kind === 'expense' ? (FUND_META[it.category]?.name || it.category) : '';
+                csvContent += [it.date, KL[it.kind], q(it.text), q(fundName), q(accountName(it.accountId)), q(it.toId ? accountName(it.toId) : ''), it.amount].join(',') + '\n';
             });
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1889,7 +1994,7 @@
                         allocations: { needs: 50, investments: 20, wants: 20, emergency: 10 },
                         transactions: [],
                         investments: [],
-                        accounts: [], incomes: [], loans: [],
+                        accounts: [], incomes: [], loans: [], transfers: [],
                         settings: appState.settings
                     };
                     saveData();
@@ -2016,9 +2121,10 @@
             wallet: { label: 'Ví điện tử', icon: 'fa-mobile-screen', bg: 'bg-violet-50 text-violet-600' }
         };
         function accountBalance(a) {
-            const inc = appState.incomes.filter(i => i.accountId === a.id).reduce((t, i) => t + i.amount, 0);
-            const out = appState.transactions.filter(t => t.accountId === a.id).reduce((t, x) => t + x.amount, 0);
-            return (a.opening || 0) + inc - out;
+            const sum = (arr, f) => arr.filter(f).reduce((t, x) => t + x.amount, 0);
+            return (a.opening || 0) + sum(appState.incomes, i => i.accountId === a.id)
+                - sum(appState.transactions, t => t.accountId === a.id)
+                - sum(appState.transfers, t => t.fromId === a.id) + sum(appState.transfers, t => t.toId === a.id);
         }
         function accountName(id) {
             const a = appState.accounts.find(x => x.id === id);
@@ -2066,11 +2172,13 @@
             appState.incomes = appState.incomes.filter(i => i.id !== id);
             saveData(); updateAllUI();
         }
-        function fillAccountSelect(id, withNone) {
-            const sel = document.getElementById(id), cur = sel.value;
-            sel.innerHTML = (withNone ? '<option value="">Không chọn</option>' : '') +
-                appState.accounts.map(a => `<option value="${esc(a.id)}">${esc(accountName(a.id))}</option>`).join('');
-            if (cur && appState.accounts.some(a => a.id === cur)) sel.value = cur;
+        function fillAccountSelect(id, withNone, withAll) {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const cur = sel.value;
+            sel.innerHTML = (withAll ? '<option value="all">Tất cả tài khoản</option>' : '') + (withNone ? '<option value="">Không chọn</option>' : '') +
+                appState.accounts.map(a => `<option value="${esc(a.id)}">${esc(accIcon(a) + ' ' + accountName(a.id) + ' — ' + formatVND(accountBalance(a)))}</option>`).join('');
+            if (cur && (cur === 'all' || appState.accounts.some(a => a.id === cur))) sel.value = cur;
         }
         function renderAccounts() {
             const list = document.getElementById('account-list');
@@ -2090,7 +2198,13 @@
             });
             document.getElementById('accounts-total').innerText = formatVND(total);
             fillAccountSelect('inc-account', false);
-            fillAccountSelect('tx-account', true);
+            fillAccountSelect('tx-account', false);
+            fillAccountSelect('tx-account-to', false);
+            fillAccountSelect('tx-filter-account', false, true);
+            const fromSel = document.getElementById('tx-account'), toSel = document.getElementById('tx-account-to');
+            if (toSel.value === fromSel.value && toSel.options.length > 1) toSel.selectedIndex = (fromSel.selectedIndex + 1) % toSel.options.length;
+            renderTxStrip();
+            updateTxBalanceInfo();
             const il = document.getElementById('income-list');
             il.innerHTML = appState.incomes.slice(0, 5).map(i => `<div class="flex items-center justify-between text-xs py-1.5 px-3 rounded-lg bg-emerald-50/60">
                 <span class="text-slate-600">${fmtDMY(i.date)} · <strong class="text-slate-800">${esc(i.source)}</strong> → ${esc(accountName(i.accountId) || 'Tài khoản đã xóa')}</span>
@@ -2258,6 +2372,7 @@
             document.getElementById('inc-date').value = today;
             syncLoanDue();
             toggleAccFields();
+            setTxMode('expense');
             applyTheme();
             applyAppearance();
             applyBranding();
