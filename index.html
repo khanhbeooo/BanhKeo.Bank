@@ -580,6 +580,16 @@
                         <div id="tx-account-strip" class="flex gap-2 overflow-x-auto pb-1"></div>
                     </div>
 
+                    <!-- Chọn tháng của sổ -->
+                    <div class="mb-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <p class="text-xs font-bold text-slate-500 uppercase">Chọn tháng</p>
+                            <p id="ledger-scope-label" class="text-xs font-semibold text-emerald-600"></p>
+                        </div>
+                        <div id="ledger-months" class="flex gap-1.5 overflow-x-auto pb-1"></div>
+                        <div id="ledger-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-3"></div>
+                    </div>
+
                     <!-- Search & Filter Bar -->
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
                         <div class="col-span-2 lg:col-span-4 relative">
@@ -1521,6 +1531,29 @@
             appState.transfers.forEach(t => out.push({ kind: 'transfer', id: t.id, date: t.date || '', text: t.note || '', amount: t.amount, accountId: t.fromId, toId: t.toId }));
             return out.sort((a, b) => b.date.localeCompare(a.date) || seq(b.id) - seq(a.id));
         }
+        function setLedgerScope(sc) { ledgerScope = sc; updateAllUI(); }
+        function scopeItems() {
+            const y = viewMonth.slice(0, 4);
+            return ledgerItems().filter(it => ledgerScope === 'year' ? it.date.slice(0, 4) === y : it.date.slice(0, 7) === viewMonth);
+        }
+        function renderLedgerMonths() {
+            const el = document.getElementById('ledger-months');
+            if (!el) return;
+            const y = viewMonth.slice(0, 4), counts = {};
+            ledgerItems().forEach(it => { if (it.date.slice(0, 4) === y) { const m = it.date.slice(5, 7); counts[m] = (counts[m] || 0) + 1; } });
+            const chip = (label, active, onclick, n) => `<button type="button" onclick="${onclick}" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${label}${n ? `<span class="ml-1 opacity-70 text-[10px]">${n}</span>` : ''}</button>`;
+            el.innerHTML = Array.from({ length: 12 }, (_, i) => { const m = pad2(i + 1); return chip('T' + (i + 1), ledgerScope === 'month' && viewMonth === y + '-' + m, `setViewMonth('${y}-${m}')`, counts[m]); }).join('') +
+                chip('Cả năm ' + y, ledgerScope === 'year', "setLedgerScope('year')", Object.values(counts).reduce((a, b) => a + b, 0));
+            document.getElementById('ledger-scope-label').textContent = ledgerScope === 'year' ? 'Cả năm ' + y + ' (nhóm theo tháng)' : monthLabel(viewMonth);
+            const items = scopeItems(), sum = k => items.filter(x => x.kind === k).reduce((t, x) => t + x.amount, 0);
+            const inc = sum('income'), sp = sum('expense'), tf = items.filter(x => x.kind === 'transfer');
+            const tile = (label, val, cls, sub) => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] font-semibold text-slate-500 uppercase">${label}</p><p class="text-sm font-bold ${cls}">${val}</p>${sub ? `<p class="text-[10px] text-slate-400">${sub}</p>` : ''}</div>`;
+            document.getElementById('ledger-summary').innerHTML =
+                tile('Tổng thu', formatVND(inc), 'text-emerald-600', items.filter(x => x.kind === 'income').length + ' khoản') +
+                tile('Tổng chi', formatVND(sp), 'text-rose-600', items.filter(x => x.kind === 'expense').length + ' khoản') +
+                tile('Chuyển tiền', formatVND(tf.reduce((t, x) => t + x.amount, 0)), 'text-sky-600', tf.length + ' lần') +
+                tile('Thu - Chi', formatVND(inc - sp), inc - sp < 0 ? 'text-rose-600' : 'text-slate-800', '');
+        }
         function renderTxStrip() {
             const el = document.getElementById('tx-account-strip');
             if (!el) return;
@@ -1534,13 +1567,14 @@
             document.getElementById('tx-strip-total').textContent = formatVND(total);
         }
         function renderTransactions() {
+            renderLedgerMonths();
             const tbody = document.getElementById('transaction-list-body');
             const emptyState = document.getElementById('empty-tx-state');
             const q = document.getElementById('tx-search').value.toLowerCase();
             const fType = document.getElementById('tx-filter-type').value;
             const fAcc = document.getElementById('tx-filter-account').value || 'all';
             const fCat = document.getElementById('tx-filter-category').value;
-            const items = ledgerItems().filter(it => {
+            const items = scopeItems().filter(it => {
                 if (fType !== 'all' && it.kind !== fType) return false;
                 if (fCat !== 'all' && (it.kind !== 'expense' || it.category !== fCat)) return false;
                 if (fAcc !== 'all' && it.accountId !== fAcc && it.toId !== fAcc) return false;
@@ -1549,7 +1583,15 @@
             tbody.innerHTML = '';
             if (!items.length) { emptyState.classList.remove('hidden'); return; }
             emptyState.classList.add('hidden');
+            let lastYm = '';
             items.forEach(it => {
+                if (ledgerScope === 'year' && it.date.slice(0, 7) !== lastYm) {
+                    lastYm = it.date.slice(0, 7);
+                    const g = items.filter(x => x.date.slice(0, 7) === lastYm), sm = k => formatVND(g.filter(x => x.kind === k).reduce((t, x) => t + x.amount, 0));
+                    const h = document.createElement('tr');
+                    h.innerHTML = `<td colspan="6" class="py-2 px-3 bg-slate-100 text-xs font-bold text-slate-700">${monthLabel(lastYm)} · <span class="text-emerald-600">Thu ${sm('income')}</span> · <span class="text-rose-600">Chi ${sm('expense')}</span> · <span class="text-sky-600">Chuyển ${sm('transfer')}</span></td>`;
+                    tbody.appendChild(h);
+                }
                 const km = KIND_META[it.kind];
                 const fund = it.kind === 'expense' ? (FUND_META[it.category] || FUND_META.needs) : null;
                 let flow;
@@ -2010,7 +2052,7 @@
         }
 
         function exportTransactionsCSV() {
-            const items = ledgerItems();
+            const items = scopeItems();
             if (!items.length) { showToast('Không có giao dịch nào để xuất!', 'warning'); return; }
             const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
             const KL = { expense: 'Chi', income: 'Thu', transfer: 'Chuyển' };
@@ -2024,7 +2066,7 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `So_Thu_Chi_BanhKeoBank_${localDateStr()}.csv`;
+            a.download = `So_Thu_Chi_BanhKeoBank_${ledgerScope === 'year' ? viewMonth.slice(0, 4) : viewMonth}.csv`;
             document.body.appendChild(a);
             a.click();
             setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1000);
@@ -2417,6 +2459,7 @@
 // ==================== THEO THÁNG & TỔNG KẾT NĂM ====================
         let viewMonth = localDateStr().slice(0, 7);
         let yearChartInstance = null;
+        let ledgerScope = 'month';
         const pad2 = n => String(n).padStart(2, '0');
         function monthLabel(ym) { return 'Tháng ' + Number(ym.slice(5, 7)) + '/' + ym.slice(0, 4); }
         function incomeOf(ym) { return (appState.monthlyIncomes && appState.monthlyIncomes[ym]) || 0; }
@@ -2427,7 +2470,13 @@
             const ym = (dateStr || localDateStr()).slice(0, 7);
             appState.monthlyIncomes[ym] = Math.max(0, (appState.monthlyIncomes[ym] || 0) + delta);
         }
-        function setViewMonth(ym) { viewMonth = ym; updateAllUI(); }
+        function setViewMonth(ym) {
+            viewMonth = ym; ledgerScope = 'month';
+            // Ngày mặc định của form thu/chi/chuyển bám theo tháng đang xem để khoản mới rơi đúng tháng
+            const cur = localDateStr(), d = ym === cur.slice(0, 7) ? cur : ym + '-01';
+            ['tx-date', 'inc-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = d; });
+            updateAllUI();
+        }
         function shiftMonth(d) {
             const y = Number(viewMonth.slice(0, 4)), m = Number(viewMonth.slice(5, 7));
             const t = new Date(y, m - 1 + d, 1);
