@@ -258,13 +258,23 @@
     <!-- Main Content Area -->
     <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
+        <!-- Chọn kỳ xem -->
+        <div class="bg-white rounded-2xl px-4 py-3 card-shadow border border-slate-100 mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+            <span class="text-xs font-bold text-slate-500 uppercase mr-1">Kỳ xem</span>
+            <button onclick="shiftMonth(-1)" aria-label="Tháng trước" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">‹</button>
+            <select id="pb-month" onchange="onPeriodSelect()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-emerald-500"></select>
+            <select id="pb-year" onchange="onPeriodSelect()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-emerald-500"></select>
+            <button onclick="shiftMonth(1)" aria-label="Tháng sau" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">›</button>
+            <button onclick="setViewMonth(localDateStr().slice(0, 7))" class="ml-auto text-xs font-semibold text-emerald-600 hover:underline">Về tháng này</button>
+        </div>
+
         <!-- Top Summary KPI Cards (Always visible for quick context) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <!-- KPI 1: Thu nhập tháng -->
             <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 flex flex-col justify-between">
                 <div class="flex justify-between items-start">
                     <div>
-                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Thu nhập kỳ này</p>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider"><span id="kpi-income-label">Thu nhập kỳ này</span></p>
                         <h2 id="kpi-income" class="text-2xl font-bold text-slate-800 mt-1">0 ₫</h2>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -281,7 +291,7 @@
             <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 flex flex-col justify-between">
                 <div class="flex justify-between items-start">
                     <div>
-                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Tổng đã chi & phân bổ</p>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider"><span id="kpi-spent-label">Tổng đã chi</span></p>
                         <h2 id="kpi-spent" class="text-2xl font-bold text-slate-800 mt-1">0 ₫</h2>
                     </div>
                     <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -339,7 +349,7 @@
                         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                             <i class="fa-solid fa-sliders text-emerald-600"></i> Thiết Lập Thu Nhập & Quy Tắc Phân Bổ
                         </h3>
-                        <p class="text-sm text-slate-500 mt-0.5">Nhập tổng thu nhập tháng này và chọn mô hình phân chia dòng tiền phù hợp với mục tiêu của bạn.</p>
+                        <p class="text-sm text-slate-500 mt-0.5">Nhập tổng thu nhập của tháng đang xem (chọn ở thanh "Kỳ xem" phía trên) và chọn mô hình phân chia dòng tiền phù hợp với mục tiêu của bạn.</p>
                     </div>
                     
                     <!-- Preset Rule Buttons -->
@@ -361,7 +371,7 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 items-start">
                     <!-- Left: Income Input -->
                     <div class="lg:col-span-4 bg-slate-50 p-5 rounded-xl border border-slate-200/80">
-                        <label class="block text-sm font-semibold text-slate-700 mb-2">Tổng Thu Nhập Tháng (VND)</label>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2"><span id="income-input-label">Tổng Thu Nhập Tháng</span> (VND)</label>
                         <div class="relative">
                             <input type="text" id="monthly-income-input" oninput="handleIncomeInput(this)" 
                                 class="w-full pl-4 pr-12 py-3 bg-white border border-slate-300 rounded-xl text-lg font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" 
@@ -386,6 +396,27 @@
                     <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4" id="allocation-sliders-container">
                         <!-- Rendered dynamically via JS -->
                     </div>
+                </div>
+            </div>
+
+            <!-- ===== Tổng kết năm ===== -->
+            <div class="bg-white rounded-2xl p-6 card-shadow border border-slate-100">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-chart-line text-emerald-600"></i> Tổng Kết Năm <span id="ys-year"></span></h3>
+                    <p class="text-xs text-slate-500">Bấm vào một tháng trong bảng để xem chi tiết tháng đó</p>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-[11px] font-semibold text-slate-500 uppercase">Tổng thu cả năm</p><p id="ys-income" class="text-lg font-bold text-emerald-700 mt-0.5">0 ₫</p></div>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><p class="text-[11px] font-semibold text-slate-500 uppercase">Tổng chi cả năm</p><p id="ys-spent" class="text-lg font-bold text-amber-700 mt-0.5">0 ₫</p></div>
+                    <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200"><p class="text-[11px] font-semibold text-slate-500 uppercase">Còn lại (thu - chi)</p><p id="ys-saved" class="text-lg font-bold text-sky-700 mt-0.5">0 ₫</p><p id="ys-saved-pct" class="text-[11px] text-slate-500"></p></div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[11px] font-semibold text-slate-500 uppercase">Trung bình / tháng</p><p id="ys-avg-income" class="text-sm font-bold text-slate-800 mt-0.5">Thu 0 ₫</p><p id="ys-avg-spent" class="text-sm font-bold text-slate-800">Chi 0 ₫</p></div>
+                </div>
+                <div class="relative h-56 mb-5"><canvas id="yearChart"></canvas></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm border-collapse">
+                        <thead><tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase"><th class="py-2 px-2 text-left">Tháng</th><th class="py-2 px-2">Thu nhập</th><th class="py-2 px-2">Đã chi</th><th class="py-2 px-2">Còn lại</th><th class="py-2 px-2">Chi / Thu</th></tr></thead>
+                        <tbody id="ys-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
                 </div>
             </div>
 
@@ -416,7 +447,7 @@
                         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">Thêm tài khoản</button>
                     </form>
                     <form onsubmit="addIncome(event)" class="space-y-3">
-                        <h4 class="font-bold text-slate-700 text-sm">+ Ghi nhận khoản thu (cộng vào thu nhập kỳ này)</h4>
+                        <h4 class="font-bold text-slate-700 text-sm">+ Ghi nhận khoản thu (cộng vào thu nhập của tháng nhận tiền)</h4>
                         <div class="grid grid-cols-2 gap-3">
                             <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nhận vào tài khoản</label>
                                 <select id="inc-account" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></select></div>
@@ -983,6 +1014,10 @@
             if (st && Array.isArray(st.investments)) st.investments.forEach(normalizeInvestment);
             st.settings = Object.assign({}, DEFAULT_SETTINGS, st.settings || {});
             ['accounts', 'incomes', 'loans', 'transfers'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
+            if (!st.monthlyIncomes || typeof st.monthlyIncomes !== 'object') {
+                st.monthlyIncomes = {};
+                if (st.monthlyIncome > 0) st.monthlyIncomes[localDateStr().slice(0, 7)] = st.monthlyIncome;
+            }
             st.loans.forEach(l => { if (!l.method) l.method = 'bullet'; if (l.paidPeriods == null) l.paidPeriods = l.paid ? 1 : 0; });
             return st;
         }
@@ -1049,6 +1084,15 @@
             const sample = getDefaultSampleData();
             const accs = ['ac_2', 'ac_1', 'ac_2', 'ac_4', 'ac_3'];
             sample.transactions.forEach((t, i) => { t.accountId = accs[i % accs.length]; });
+            const yr = new Date().getFullYear(), cm = new Date().getMonth() + 1, bonus = { 6: 4000000, 9: 2000000 }, p2 = n => String(n).padStart(2, '0');
+            sample.incomes = []; sample.monthlyIncomes = {};
+            for (let m = 1; m <= cm; m++) {
+                const ym = yr + '-' + p2(m), amt = 18000000 + (bonus[m] || 0);
+                sample.incomes.push({ id: 'in_s' + m, accountId: 'ac_2', amount: amt, source: bonus[m] ? 'Lương + thưởng' : 'Lương', date: ym + '-05' });
+                sample.monthlyIncomes[ym] = amt;
+                if (m < cm) [['needs', 4500000, 'Tiền thuê trọ', 3], ['needs', 3200000, 'Ăn uống, điện nước', 12], ['wants', 1800000 + (m * 370000) % 1500000, 'Mua sắm, giải trí', 20], ['investments', 3000000, 'Đầu tư tích lũy', 8]]
+                    .forEach((x, i) => sample.transactions.push({ id: 'tx_s' + m + '_' + i, amount: x[1], category: x[0], note: x[2], date: ym + '-' + p2(x[3]), accountId: 'ac_2' }));
+            }
             return normalizeState(sample);
         }
 
@@ -1170,7 +1214,7 @@
         // ==================== CASH FLOW & ALLOCATION LOGIC ====================
         function handleIncomeInput(input) {
             formatCurrencyInput(input);
-            appState.monthlyIncome = parseCurrencyString(input.value);
+            appState.monthlyIncomes[viewMonth] = parseCurrencyString(input.value);
             saveData();
             updateAllUI();
         }
@@ -1205,7 +1249,7 @@
                 const fund = FUND_META[key];
                 const pct = appState.allocations[key] || 0;
                 totalPct += pct;
-                const allocatedAmount = (appState.monthlyIncome * pct) / 100;
+                const allocatedAmount = (curIncome() * pct) / 100;
 
                 const card = document.createElement('div');
                 card.className = `p-4 rounded-xl border ${fund.borderCol} ${fund.bgLight}/40 flex flex-col justify-between`;
@@ -1254,7 +1298,7 @@
 
             // Sum actual expenses per category
             const spentByCat = { needs: 0, investments: 0, wants: 0, emergency: 0 };
-            appState.transactions.forEach(tx => {
+            monthTx(viewMonth).forEach(tx => {
                 if (spentByCat[tx.category] !== undefined) {
                     spentByCat[tx.category] += tx.amount;
                 }
@@ -1262,7 +1306,7 @@
 
             Object.keys(FUND_META).forEach(key => {
                 const fund = FUND_META[key];
-                const budget = (appState.monthlyIncome * (appState.allocations[key] || 0)) / 100;
+                const budget = (curIncome() * (appState.allocations[key] || 0)) / 100;
                 const spent = spentByCat[key];
                 const rawPct = budget > 0 ? (spent / budget) * 100 : (spent > 0 ? 100 : 0);
                 const barWidth = Math.min(rawPct, 100);
@@ -1309,7 +1353,7 @@
             if (!ctx) return;
 
             const labels = Object.values(FUND_META).map(f => f.name);
-            const dataValues = Object.keys(FUND_META).map(k => (appState.monthlyIncome * (appState.allocations[k] || 0)) / 100);
+            const dataValues = Object.keys(FUND_META).map(k => (curIncome() * (appState.allocations[k] || 0)) / 100);
             const colors = Object.values(FUND_META).map(f => f.color);
 
             if (donutChartInstance) {
@@ -1345,7 +1389,7 @@
                             callbacks: {
                                 label: function(context) {
                                     const val = context.raw || 0;
-                                    const pct = appState.monthlyIncome > 0 ? Math.round((val / appState.monthlyIncome) * 100) : 0;
+                                    const pct = curIncome() > 0 ? Math.round((val / curIncome()) * 100) : 0;
                                     return ` ${context.label}: ${formatVND(val)} (${pct}%)`;
                                 }
                             }
@@ -1436,15 +1480,15 @@
                 const category = document.getElementById('tx-category').value;
                 guardBalance(from, amount, () => {
                     appState.transactions.unshift({ id: 'tx_' + Date.now(), amount, category, note, date, accountId: from });
-                    const budget = (appState.monthlyIncome * (appState.allocations[category] || 0)) / 100;
-                    const spent = appState.transactions.filter(t => t.category === category).reduce((t, x) => t + x.amount, 0);
+                    const budget = (incomeOf(date.slice(0, 7)) * (appState.allocations[category] || 0)) / 100;
+                    const spent = appState.transactions.filter(t => t.category === category && (t.date || '').slice(0, 7) === date.slice(0, 7)).reduce((t, x) => t + x.amount, 0);
                     const base = `Đã chi ${formatVND(amount)} từ ${accountName(from)}. Số dư còn ${balOf(from)}`;
                     if (spent > budget && category !== 'investments') done(`${base}. Cảnh báo: quỹ "${FUND_META[category].name}" đã vượt định mức!`, 'warning');
                     else done(base);
                 });
             } else if (txMode === 'income') {
                 appState.incomes.unshift({ id: 'in_' + Date.now(), accountId: from, amount, source: note || 'Thu nhập', date });
-                appState.monthlyIncome = (appState.monthlyIncome || 0) + amount;
+                bumpMonthIncome(date, amount);
                 done(`Đã nhận ${formatVND(amount)} vào ${accountName(from)}. Số dư: ${balOf(from)}`);
             } else {
                 if (!to || to === from) { showToast('Hãy chọn tài khoản đến khác tài khoản nguồn!', 'error'); return; }
@@ -1789,7 +1833,7 @@
         }
 
         function syncMonthlyInvestmentToCalc() {
-            const monthlyInv = (appState.monthlyIncome * (appState.allocations.investments || 0)) / 100;
+            const monthlyInv = (curIncome() * (appState.allocations.investments || 0)) / 100;
             document.getElementById('calc-monthly').value = new Intl.NumberFormat('vi-VN').format(Math.round(monthlyInv));
             calculateCompound();
             showToast('Đã đồng bộ mức đầu tư hàng tháng từ ngân sách!');
@@ -1883,23 +1927,28 @@
 
         // ==================== KPI & MASTER UI UPDATE ====================
         function updateKPIs() {
-            const income = appState.monthlyIncome || 0;
-            const totalSpent = appState.transactions.reduce((sum, tx) => sum + tx.amount, 0);
-            const remainingCash = Math.max(0, income - totalSpent);
+            const income = curIncome();
+            const totalSpent = monthSpent(viewMonth);
+            const remainingCash = income - totalSpent;
             const spentPct = income > 0 ? Math.round((totalSpent / income) * 100) : 0;
 
             const totalPortfolio = appState.investments.reduce((sum, inv) => sum + inv.principal, 0);
             const annualPortfolioProfit = appState.investments.reduce((sum, inv) => sum + calcInvestment(inv).interest, 0);
 
-            // Net worth = Total Investment Assets + Unspent Cash this period
+            // Tài sản ròng = tiền trong các tài khoản (nếu đã khai báo) + đầu tư - dư nợ vay
             const totalDebt = appState.loans.reduce((sum, l) => sum + calcLoan(l).outstanding, 0);
-            const netWorth = totalPortfolio + remainingCash - totalDebt;
+            const cash = appState.accounts.length ? appState.accounts.reduce((t, a) => t + accountBalance(a), 0) : Math.max(0, incomeOf(localDateStr().slice(0, 7)) - monthSpent(localDateStr().slice(0, 7)));
+            const netWorth = totalPortfolio + cash - totalDebt;
 
+            const ml = monthLabel(viewMonth).toLowerCase();
+            document.getElementById('kpi-income-label').innerText = 'Thu nhập ' + ml;
+            document.getElementById('kpi-spent-label').innerText = 'Đã chi ' + ml;
             document.getElementById('kpi-income').innerText = formatVND(income);
             document.getElementById('kpi-spent').innerText = formatVND(totalSpent);
             document.getElementById('kpi-spent-pct').innerText = `${spentPct}% thu nhập`;
-            document.getElementById('kpi-remaining').innerText = `Còn: ${formatVND(remainingCash)}`;
-            
+            document.getElementById('kpi-remaining').innerText = remainingCash >= 0 ? `Còn: ${formatVND(remainingCash)}` : `Vượt: ${formatVND(-remainingCash)}`;
+            document.getElementById('kpi-remaining').className = (remainingCash >= 0 ? 'text-emerald-600' : 'text-rose-600') + ' font-medium';
+
             document.getElementById('kpi-portfolio').innerText = formatVND(totalPortfolio);
             document.getElementById('kpi-portfolio-profit').innerText = `+${formatVND(annualPortfolioProfit)}`;
             document.getElementById('kpi-networth').innerText = formatVND(netWorth);
@@ -1908,10 +1957,12 @@
         function updateAllUI() {
             const incomeInput = document.getElementById('monthly-income-input');
             if (document.activeElement !== incomeInput) {
-                incomeInput.value = appState.monthlyIncome > 0 ? new Intl.NumberFormat('vi-VN').format(appState.monthlyIncome) : '';
+                incomeInput.value = curIncome() > 0 ? new Intl.NumberFormat('vi-VN').format(curIncome()) : '';
             }
 
+            renderPeriodBar();
             updateKPIs();
+            renderYearSummary();
             renderAllocationSliders();
             renderBudgetProgress();
             renderOverviewCharts();
@@ -1991,6 +2042,7 @@
                 onConfirm: () => {
                     appState = {
                         monthlyIncome: 0,
+                        monthlyIncomes: {},
                         allocations: { needs: 50, investments: 20, wants: 20, emergency: 10 },
                         transactions: [],
                         investments: [],
@@ -2157,18 +2209,19 @@
             e.preventDefault();
             const amount = parseCurrencyString(document.getElementById('inc-amount').value);
             const accountId = document.getElementById('inc-account').value;
+            const date = document.getElementById('inc-date').value || localDateStr();
             if (amount <= 0) { showToast('Vui lòng nhập số tiền hợp lệ!', 'error'); return; }
             if (!accountId) { showToast('Hãy thêm tài khoản nhận tiền trước!', 'error'); return; }
-            appState.incomes.unshift({ id: 'in_' + Date.now(), accountId, amount, source: document.getElementById('inc-source').value.trim() || 'Thu nhập', date: document.getElementById('inc-date').value });
-            appState.monthlyIncome = (appState.monthlyIncome || 0) + amount;
+            appState.incomes.unshift({ id: 'in_' + Date.now(), accountId, amount, source: document.getElementById('inc-source').value.trim() || 'Thu nhập', date });
+            bumpMonthIncome(date, amount);
             saveData(); updateAllUI();
             document.getElementById('inc-amount').value = '';
-            showToast('Đã ghi nhận thu nhập!');
+            showToast('Đã ghi nhận thu nhập vào ' + monthLabel(date.slice(0, 7)) + '!');
         }
         function deleteIncome(id) {
             const inc = appState.incomes.find(i => i.id === id);
             if (!inc) return;
-            appState.monthlyIncome = Math.max(0, (appState.monthlyIncome || 0) - inc.amount);
+            bumpMonthIncome(inc.date, -inc.amount);
             appState.incomes = appState.incomes.filter(i => i.id !== id);
             saveData(); updateAllUI();
         }
@@ -2359,6 +2412,85 @@
             document.getElementById('loan-sum-principal').innerText = formatVND(sp);
             document.getElementById('loan-sum-interest').innerText = formatVND(si);
             document.getElementById('loan-sum-total').innerText = formatVND(sp + si);
+        }
+
+// ==================== THEO THÁNG & TỔNG KẾT NĂM ====================
+        let viewMonth = localDateStr().slice(0, 7);
+        let yearChartInstance = null;
+        const pad2 = n => String(n).padStart(2, '0');
+        function monthLabel(ym) { return 'Tháng ' + Number(ym.slice(5, 7)) + '/' + ym.slice(0, 4); }
+        function incomeOf(ym) { return (appState.monthlyIncomes && appState.monthlyIncomes[ym]) || 0; }
+        function curIncome() { return incomeOf(viewMonth); }
+        function monthTx(ym) { return appState.transactions.filter(t => (t.date || '').slice(0, 7) === ym); }
+        function monthSpent(ym) { return monthTx(ym).reduce((t, x) => t + x.amount, 0); }
+        function bumpMonthIncome(dateStr, delta) {
+            const ym = (dateStr || localDateStr()).slice(0, 7);
+            appState.monthlyIncomes[ym] = Math.max(0, (appState.monthlyIncomes[ym] || 0) + delta);
+        }
+        function setViewMonth(ym) { viewMonth = ym; updateAllUI(); }
+        function shiftMonth(d) {
+            const y = Number(viewMonth.slice(0, 4)), m = Number(viewMonth.slice(5, 7));
+            const t = new Date(y, m - 1 + d, 1);
+            setViewMonth(t.getFullYear() + '-' + pad2(t.getMonth() + 1));
+        }
+        function onPeriodSelect() {
+            setViewMonth(document.getElementById('pb-year').value + '-' + document.getElementById('pb-month').value);
+        }
+        function renderPeriodBar() {
+            const mSel = document.getElementById('pb-month'), ySel = document.getElementById('pb-year');
+            const years = new Set([new Date().getFullYear(), Number(viewMonth.slice(0, 4))]);
+            [...appState.transactions, ...appState.incomes].forEach(x => { const y = parseInt((x.date || '').slice(0, 4), 10); if (y) years.add(y); });
+            Object.keys(appState.monthlyIncomes).forEach(k => years.add(Number(k.slice(0, 4))));
+            mSel.innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${pad2(i + 1)}">Tháng ${i + 1}</option>`).join('');
+            ySel.innerHTML = [...years].sort((a, b) => a - b).map(y => `<option value="${y}">${y}</option>`).join('');
+            mSel.value = viewMonth.slice(5, 7); ySel.value = viewMonth.slice(0, 4);
+        }
+        function renderYearSummary() {
+            const year = viewMonth.slice(0, 4);
+            const rows = Array.from({ length: 12 }, (_, i) => {
+                const ym = year + '-' + pad2(i + 1), inc = incomeOf(ym), sp = monthSpent(ym);
+                return { ym, m: i + 1, inc, sp, diff: inc - sp, pct: inc > 0 ? Math.round(sp / inc * 100) : null, has: inc > 0 || sp > 0 };
+            });
+            const tInc = rows.reduce((t, r) => t + r.inc, 0), tSp = rows.reduce((t, r) => t + r.sp, 0);
+            const active = rows.filter(r => r.has).length || 1;
+            document.getElementById('ys-year').textContent = year;
+            document.getElementById('ys-income').textContent = formatVND(tInc);
+            document.getElementById('ys-spent').textContent = formatVND(tSp);
+            document.getElementById('ys-saved').textContent = formatVND(tInc - tSp);
+            document.getElementById('ys-saved-pct').textContent = tInc > 0 ? `${Math.round((tInc - tSp) / tInc * 100)}% tổng thu` : '';
+            document.getElementById('ys-avg-income').textContent = 'Thu ' + formatVND(Math.round(tInc / active));
+            document.getElementById('ys-avg-spent').textContent = 'Chi ' + formatVND(Math.round(tSp / active));
+            const dash = '<span class="text-slate-300">—</span>';
+            document.getElementById('ys-body').innerHTML = rows.map(r => `<tr onclick="setViewMonth('${r.ym}')" class="cursor-pointer hover:bg-slate-50/80 ${r.ym === viewMonth ? 'bg-emerald-50' : ''}">
+                    <td class="py-2.5 px-2 text-left font-medium text-slate-700">Tháng ${r.m}${r.ym === viewMonth ? ' ●' : ''}</td>
+                    <td class="py-2.5 px-2 text-emerald-600 font-semibold">${r.inc ? formatVND(r.inc) : dash}</td>
+                    <td class="py-2.5 px-2 text-amber-600 font-semibold">${r.sp ? formatVND(r.sp) : dash}</td>
+                    <td class="py-2.5 px-2 font-semibold ${r.diff < 0 ? 'text-rose-600' : 'text-slate-800'}">${r.has ? formatVND(r.diff) : dash}</td>
+                    <td class="py-2.5 px-2 text-slate-500">${r.pct !== null ? r.pct + '%' : dash}</td></tr>`).join('') +
+                `<tr class="border-t-2 border-slate-300 font-bold"><td class="py-3 px-2 text-left text-slate-800">Cả năm ${year}</td>
+                    <td class="py-3 px-2 text-emerald-600">${formatVND(tInc)}</td><td class="py-3 px-2 text-amber-600">${formatVND(tSp)}</td>
+                    <td class="py-3 px-2 ${tInc - tSp < 0 ? 'text-rose-600' : 'text-slate-800'}">${formatVND(tInc - tSp)}</td>
+                    <td class="py-3 px-2 text-slate-500">${tInc > 0 ? Math.round(tSp / tInc * 100) + '%' : '—'}</td></tr>`;
+            if (typeof Chart === 'undefined') return;
+            const ctx = document.getElementById('yearChart');
+            if (!ctx) return;
+            if (yearChartInstance) yearChartInstance.destroy();
+            yearChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: rows.map(r => 'T' + r.m),
+                    datasets: [
+                        { label: 'Thu nhập', data: rows.map(r => r.inc), backgroundColor: '#10b981', borderRadius: 4 },
+                        { label: 'Đã chi', data: rows.map(r => r.sp), backgroundColor: '#f59e0b', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${formatVND(c.raw || 0)}` } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => (v / 1e6) + ' tr' } }, x: { grid: { display: false } } }
+                }
+            });
         }
 
         // ==================== INITIALIZATION ====================
