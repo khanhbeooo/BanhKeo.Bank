@@ -599,7 +599,7 @@
                                 placeholder="Tìm kiếm theo nội dung ghi chú...">
                         </div>
                         <select id="tx-filter-type" onchange="renderTransactions()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none">
-                            <option value="all">Tất cả loại</option><option value="expense">💸 Chi tiền</option><option value="income">💰 Thu tiền</option><option value="transfer">🔁 Chuyển tiền</option>
+                            <option value="all">Tất cả loại</option><option value="expense">💸 Chi tiền</option><option value="income">💰 Thu tiền</option><option value="transfer">🔁 Chuyển tiền</option><option value="goal">🎯 Quỹ tương lai</option>
                         </select>
                         <select id="tx-filter-account" onchange="renderTransactions()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none"></select>
                         <select id="tx-filter-category" onchange="renderTransactions()" class="col-span-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 outline-none">
@@ -641,6 +641,11 @@
 
         <!-- ==================== TAB 3: DANH MỤC ĐẦU TƯ & TÍCH LŨY ==================== -->
         <section id="view-investments" class="tab-view hidden space-y-6">
+            <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl mb-5 max-w-md">
+                <button type="button" id="invpane-inv" onclick="setInvPane('inv')" class="py-2 rounded-lg text-sm font-semibold transition bg-white shadow text-slate-800">📈 Đầu tư</button>
+                <button type="button" id="invpane-goal" onclick="setInvPane('goal')" class="py-2 rounded-lg text-sm font-semibold transition text-slate-500">🎯 Quỹ tương lai</button>
+            </div>
+            <div id="inv-pane">
             
             <!-- Portfolio Overview & Chart -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -742,7 +747,40 @@
                     <p class="text-slate-500 text-sm">Danh mục đầu tư đang trống. Hãy thêm khoản tiết kiệm, chứng chỉ tiền gửi hoặc cổ phiếu đầu tiên!</p>
                 </div>
             </div>
-        </section>
+        </div>
+            <div id="goal-pane" class="hidden space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl p-6 card-shadow border border-slate-100"><p class="text-xs text-slate-500 uppercase font-medium">Tổng đã trích vào quỹ</p><p id="gp-saved" class="text-2xl font-bold text-violet-600 mt-1">0 ₫</p></div>
+                    <div class="bg-white rounded-2xl p-6 card-shadow border border-slate-100"><p class="text-xs text-slate-500 uppercase font-medium">Tổng mục tiêu</p><p id="gp-target" class="text-2xl font-bold text-slate-800 mt-1">0 ₫</p></div>
+                    <div class="bg-white rounded-2xl p-6 card-shadow border border-slate-100"><p class="text-xs text-slate-500 uppercase font-medium">Cần trích mỗi tháng</p><p id="gp-monthly" class="text-2xl font-bold text-slate-800 mt-1">0 ₫</p><p id="gp-monthly-pct" class="text-[11px] text-slate-500"></p></div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <form onsubmit="addGoal(event)" class="bg-white rounded-2xl p-6 card-shadow border border-slate-100 space-y-3 lg:col-span-1 h-fit">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">🎯 Thêm mục tiêu</h3>
+                        <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tên mục tiêu *</label>
+                            <input type="text" id="goal-name" required placeholder="VD: Quỹ mua nhà" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></div>
+                        <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Loại</label>
+                            <select id="goal-type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="house">🏠 Mua nhà</option><option value="build">🏗️ Xây nhà</option><option value="car">🚗 Mua xe</option>
+                                <option value="jewelry">💍 Mua trang sức</option><option value="gold">🥇 Mua vàng</option><option value="travel">✈️ Du lịch</option>
+                                <option value="edu">🎓 Học tập</option><option value="wedding">💒 Cưới hỏi</option><option value="other">🎯 Mục tiêu khác</option>
+                            </select></div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Cần tiết kiệm (₫) *</label>
+                                <input type="text" inputmode="numeric" id="goal-target" oninput="formatCurrencyInput(this)" required placeholder="0" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold"></div>
+                            <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Muốn đạt trước ngày *</label>
+                                <input type="date" id="goal-date" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Sau khi tạo, bấm "Trích vào quỹ" để chuyển tiền từ thu nhập (tài khoản) vào quỹ này. App sẽ gợi ý mỗi tháng cần trích bao nhiêu.</p>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">Tạo mục tiêu</button>
+                    </form>
+                    <div class="lg:col-span-2">
+                        <div id="goal-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                        <p id="goal-empty" class="hidden text-center text-slate-400 text-sm py-12">Chưa có mục tiêu nào. Hãy tạo quỹ cho dự định mua nhà, xây nhà, mua xe, mua vàng...</p>
+                    </div>
+                </div>
+            </div>
+            </section>
 
         <!-- ==================== TAB 4: CÔNG CỤ TÍNH LÃI KÉP ==================== -->
         <!-- ==================== TAB: KHOẢN VAY ==================== -->
@@ -865,6 +903,26 @@
         </section>
 
     </main>
+
+    <!-- Goal Entry Modal -->
+    <div id="goal-entry-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-slate-900/60" onclick="if(event.target===this)closeGoalEntry()">
+        <form onsubmit="saveGoalEntry(event)" class="bg-white rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-3">
+            <h3 id="ge-title" class="text-lg font-bold text-slate-800"></h3>
+            <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Số tiền (₫) *</label>
+                <input type="text" inputmode="numeric" id="ge-amount" oninput="formatCurrencyInput(this)" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-bold" placeholder="0"></div>
+            <div><label id="ge-account-label" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Lấy từ tài khoản</label>
+                <select id="ge-account" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></select></div>
+            <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ngày</label>
+                <input type="date" id="ge-date" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none"></div>
+            <div><label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ghi chú</label>
+                <input type="text" id="ge-note" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="VD: Trích từ lương tháng 12"></div>
+            <p id="ge-hint" class="text-[11px] text-slate-400"></p>
+            <div class="flex gap-3 pt-1">
+                <button type="button" onclick="closeGoalEntry()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Hủy</button>
+                <button id="ge-submit" type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold">Lưu</button>
+            </div>
+        </form>
+    </div>
 
     <!-- Settings Modal -->
     <div id="settings-modal" class="hidden fixed inset-0 z-50 items-center justify-center p-4 bg-slate-900/60" onclick="if(event.target===this)closeSettings()">
@@ -1023,11 +1081,12 @@
         function normalizeState(st) {
             if (st && Array.isArray(st.investments)) st.investments.forEach(normalizeInvestment);
             st.settings = Object.assign({}, DEFAULT_SETTINGS, st.settings || {});
-            ['accounts', 'incomes', 'loans', 'transfers'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
+            ['accounts', 'incomes', 'loans', 'transfers', 'goals'].forEach(k => { if (!Array.isArray(st[k])) st[k] = []; });
             if (!st.monthlyIncomes || typeof st.monthlyIncomes !== 'object') {
                 st.monthlyIncomes = {};
                 if (st.monthlyIncome > 0) st.monthlyIncomes[localDateStr().slice(0, 7)] = st.monthlyIncome;
             }
+            st.goals.forEach(g => { if (!Array.isArray(g.entries)) g.entries = []; });
             st.loans.forEach(l => { if (!l.method) l.method = 'bullet'; if (l.paidPeriods == null) l.paidPeriods = l.paid ? 1 : 0; });
             return st;
         }
@@ -1103,6 +1162,10 @@
                 if (m < cm) [['needs', 4500000, 'Tiền thuê trọ', 3], ['needs', 3200000, 'Ăn uống, điện nước', 12], ['wants', 1800000 + (m * 370000) % 1500000, 'Mua sắm, giải trí', 20], ['investments', 3000000, 'Đầu tư tích lũy', 8]]
                     .forEach((x, i) => sample.transactions.push({ id: 'tx_s' + m + '_' + i, amount: x[1], category: x[0], note: x[2], date: ym + '-' + p2(x[3]), accountId: 'ac_2' }));
             }
+            sample.goals = [
+                { id: 'go_1', type: 'gold', name: 'Mua vàng tích lũy', target: 50000000, date: (yr + 1) + '-06-30', entries: [10, 11, 12].filter(m => m <= cm).map(m => ({ id: 'ge_s' + m, kind: 'deposit', amount: 5000000, accountId: 'ac_2', date: yr + '-' + p2(m) + '-10', note: 'Trích từ lương' })) },
+                { id: 'go_2', type: 'house', name: 'Quỹ mua nhà', target: 800000000, date: (yr + 5) + '-12-31', entries: [{ id: 'ge_s9', kind: 'deposit', amount: 20000000, accountId: 'ac_3', date: yr + '-06-15', note: 'Tiền tích lũy ban đầu' }] }
+            ];
             return normalizeState(sample);
         }
 
@@ -1419,7 +1482,8 @@
         const KIND_META = {
             expense: { label: 'Chi', badge: 'bg-rose-50 text-rose-700' },
             income: { label: 'Thu', badge: 'bg-emerald-50 text-emerald-700' },
-            transfer: { label: 'Chuyển', badge: 'bg-sky-50 text-sky-700' }
+            transfer: { label: 'Chuyển', badge: 'bg-sky-50 text-sky-700' },
+            goal: { label: 'Quỹ', badge: 'bg-violet-50 text-violet-700' }
         };
         function accIcon(a) { return ({ bank: '🏦', cash: '💵', wallet: '📱' })[a && a.type] || '🏦'; }
         function accountChip(id) {
@@ -1509,6 +1573,10 @@
             }
         }
         function deleteLedgerItem(kind, id) {
+            if (kind === 'goal') {
+                appState.goals.forEach(g => { g.entries = g.entries.filter(e => e.id !== id); });
+                saveData(); showToast('Đã xóa giao dịch.'); updateAllUI(); return;
+            }
             if (kind === 'expense') appState.transactions = appState.transactions.filter(t => t.id !== id);
             else if (kind === 'transfer') appState.transfers = appState.transfers.filter(t => t.id !== id);
             else { deleteIncome(id); showToast('Đã xóa giao dịch.'); return; }
@@ -1529,6 +1597,7 @@
             appState.transactions.forEach(t => out.push({ kind: 'expense', id: t.id, date: t.date || '', text: t.note || '', amount: t.amount, category: t.category, accountId: t.accountId }));
             appState.incomes.forEach(i => out.push({ kind: 'income', id: i.id, date: i.date || '', text: i.source || '', amount: i.amount, accountId: i.accountId }));
             appState.transfers.forEach(t => out.push({ kind: 'transfer', id: t.id, date: t.date || '', text: t.note || '', amount: t.amount, accountId: t.fromId, toId: t.toId }));
+            appState.goals.forEach(g => g.entries.forEach(e => out.push({ kind: 'goal', id: e.id, date: e.date || '', text: g.name + (e.note ? ' – ' + e.note : ''), amount: e.amount, accountId: e.accountId || null, goalName: g.name, dir: e.kind })));
             return out.sort((a, b) => b.date.localeCompare(a.date) || seq(b.id) - seq(a.id));
         }
         function setLedgerScope(sc) { ledgerScope = sc; updateAllUI(); }
@@ -1595,10 +1664,13 @@
                 const km = KIND_META[it.kind];
                 const fund = it.kind === 'expense' ? (FUND_META[it.category] || FUND_META.needs) : null;
                 let flow;
-                if (it.kind === 'transfer') flow = `${accountChip(it.accountId)} <span class="text-slate-400">→</span> ${accountChip(it.toId)}`;
+                if (it.kind === 'goal') flow = it.dir === 'withdraw'
+                    ? `🎯 ${esc(it.goalName)} <span class="text-slate-400">→</span> ${it.accountId ? accountChip(it.accountId) : 'Tiền ngoài app'}`
+                    : `${it.accountId ? accountChip(it.accountId) : 'Tiền ngoài app'} <span class="text-slate-400">→</span> 🎯 ${esc(it.goalName)}`;
+                else if (it.kind === 'transfer') flow = `${accountChip(it.accountId)} <span class="text-slate-400">→</span> ${accountChip(it.toId)}`;
                 else if (it.accountId) flow = (it.kind === 'expense' ? 'Từ ' : 'Vào ') + accountChip(it.accountId);
                 else flow = `<select onchange="assignTxAccount('${it.id}', this.value)" class="px-2 py-1 text-xs bg-amber-50 border border-amber-300 rounded-lg text-slate-700"><option value="">Chọn tài khoản…</option>${appState.accounts.map(a => `<option value="${esc(a.id)}">${esc(accIcon(a) + ' ' + accountName(a.id))}</option>`).join('')}</select>`;
-                const amountHtml = it.kind === 'expense' ? `<span class="text-rose-600">-${formatVND(it.amount)}</span>`
+                const amountHtml = it.kind === 'goal' ? `<span class="text-violet-600">${it.dir === 'withdraw' ? '+' : '−'}${formatVND(it.amount)}</span>` : it.kind === 'expense' ? `<span class="text-rose-600">-${formatVND(it.amount)}</span>`
                     : it.kind === 'income' ? `<span class="text-emerald-600">+${formatVND(it.amount)}</span>` : `<span class="text-sky-600">⇄ ${formatVND(it.amount)}</span>`;
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50/80 transition';
@@ -1980,7 +2052,8 @@
             // Tài sản ròng = tiền trong các tài khoản (nếu đã khai báo) + đầu tư - dư nợ vay
             const totalDebt = appState.loans.reduce((sum, l) => sum + calcLoan(l).outstanding, 0);
             const cash = appState.accounts.length ? appState.accounts.reduce((t, a) => t + accountBalance(a), 0) : Math.max(0, incomeOf(localDateStr().slice(0, 7)) - monthSpent(localDateStr().slice(0, 7)));
-            const netWorth = totalPortfolio + cash - totalDebt;
+            const totalGoals = appState.goals.reduce((t, g) => t + goalSaved(g), 0);
+            const netWorth = totalPortfolio + cash + totalGoals - totalDebt;
 
             const ml = monthLabel(viewMonth).toLowerCase();
             document.getElementById('kpi-income-label').innerText = 'Thu nhập ' + ml;
@@ -2012,6 +2085,7 @@
             renderInvestments();
             renderAccounts();
             renderLoans();
+            renderGoals();
         }
 
         // ==================== EXPORT / IMPORT / RESET ====================
@@ -2055,11 +2129,11 @@
             const items = scopeItems();
             if (!items.length) { showToast('Không có giao dịch nào để xuất!', 'warning'); return; }
             const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-            const KL = { expense: 'Chi', income: 'Thu', transfer: 'Chuyển' };
+            const KL = { expense: 'Chi', income: 'Thu', transfer: 'Chuyển', goal: 'Quỹ tương lai' };
             let csvContent = '\uFEFFNgày,Loại,Nội dung,Quỹ ngân sách,Từ / Vào tài khoản,Đến tài khoản,Số tiền (VND)\n';
             items.forEach(it => {
                 const fundName = it.kind === 'expense' ? (FUND_META[it.category]?.name || it.category) : '';
-                csvContent += [it.date, KL[it.kind], q(it.text), q(fundName), q(accountName(it.accountId)), q(it.toId ? accountName(it.toId) : ''), it.amount].join(',') + '\n';
+                csvContent += [it.date, KL[it.kind], q(it.text), q(fundName), q(accountName(it.accountId)), q(it.goalName ? (it.dir === 'withdraw' ? 'Rút từ quỹ ' : 'Quỹ ') + it.goalName : it.toId ? accountName(it.toId) : ''), it.amount].join(',') + '\n';
             });
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -2088,7 +2162,7 @@
                         allocations: { needs: 50, investments: 20, wants: 20, emergency: 10 },
                         transactions: [],
                         investments: [],
-                        accounts: [], incomes: [], loans: [], transfers: [],
+                        accounts: [], incomes: [], loans: [], transfers: [], goals: [],
                         settings: appState.settings
                     };
                     saveData();
@@ -2218,7 +2292,8 @@
             const sum = (arr, f) => arr.filter(f).reduce((t, x) => t + x.amount, 0);
             return (a.opening || 0) + sum(appState.incomes, i => i.accountId === a.id)
                 - sum(appState.transactions, t => t.accountId === a.id)
-                - sum(appState.transfers, t => t.fromId === a.id) + sum(appState.transfers, t => t.toId === a.id);
+                - sum(appState.transfers, t => t.fromId === a.id) + sum(appState.transfers, t => t.toId === a.id)
+                - appState.goals.reduce((t, g) => t + g.entries.filter(e => e.accountId === a.id).reduce((u, e) => u + (e.kind === 'withdraw' ? -e.amount : e.amount), 0), 0);
         }
         function accountName(id) {
             const a = appState.accounts.find(x => x.id === id);
@@ -2542,6 +2617,122 @@
             });
         }
 
+// ==================== QUỸ TƯƠNG LAI ====================
+        const GOAL_TYPES = {
+            house: ['🏠', 'Mua nhà'], build: ['🏗️', 'Xây nhà'], car: ['🚗', 'Mua xe'], jewelry: ['💍', 'Mua trang sức'], gold: ['🥇', 'Mua vàng'],
+            travel: ['✈️', 'Du lịch'], edu: ['🎓', 'Học tập'], wedding: ['💒', 'Cưới hỏi'], other: ['🎯', 'Mục tiêu khác']
+        };
+        let geContext = { id: null, kind: 'deposit' };
+        function goalSaved(g) {
+            return g.entries.reduce((t, e) => t + (e.kind === 'withdraw' ? -e.amount : e.amount), 0);
+        }
+        function goalCalc(g) {
+            const saved = goalSaved(g), remain = Math.max(0, g.target - saved), today = localDateStr();
+            const days = daysBetween(today, g.date), monthsLeft = Math.max(1, Math.ceil(days / 30.44));
+            const done = saved >= g.target, overdue = !done && today > g.date;
+            const monthly = done || overdue ? 0 : remain / monthsLeft;
+            return { saved, remain, days, monthsLeft, done, overdue, monthly, pct: g.target > 0 ? Math.min(100, Math.round(saved / g.target * 100)) : 0 };
+        }
+        function setInvPane(p) {
+            document.getElementById('inv-pane').classList.toggle('hidden', p !== 'inv');
+            document.getElementById('goal-pane').classList.toggle('hidden', p !== 'goal');
+            const on = 'py-2 rounded-lg text-sm font-semibold transition bg-white shadow text-slate-800', off = 'py-2 rounded-lg text-sm font-semibold transition text-slate-500';
+            document.getElementById('invpane-inv').className = p === 'inv' ? on : off;
+            document.getElementById('invpane-goal').className = p === 'goal' ? on : off;
+            if (p === 'inv') renderPortfolioChart();
+        }
+        function addGoal(e) {
+            e.preventDefault();
+            const target = parseCurrencyString(document.getElementById('goal-target').value);
+            const date = document.getElementById('goal-date').value;
+            if (target <= 0) { showToast('Vui lòng nhập số tiền mục tiêu!', 'error'); return; }
+            if (!date || date <= localDateStr()) { showToast('Ngày mục tiêu phải ở tương lai!', 'error'); return; }
+            appState.goals.unshift({ id: 'go_' + Date.now(), name: document.getElementById('goal-name').value.trim(), type: document.getElementById('goal-type').value, target, date, entries: [] });
+            saveData(); updateAllUI();
+            document.getElementById('goal-name').value = ''; document.getElementById('goal-target').value = '';
+            showToast('Đã tạo mục tiêu mới!');
+        }
+        function openGoalEntry(id, kind) {
+            const g = appState.goals.find(x => x.id === id); if (!g) return;
+            geContext = { id, kind };
+            const dep = kind === 'deposit', c = goalCalc(g);
+            document.getElementById('ge-title').textContent = (dep ? 'Trích vào quỹ: ' : 'Rút từ quỹ: ') + g.name;
+            document.getElementById('ge-account-label').textContent = dep ? 'Lấy từ tài khoản' : 'Rút về tài khoản';
+            document.getElementById('ge-account').innerHTML = '<option value="">Không gắn tài khoản (tiền ngoài app)</option>' +
+                appState.accounts.map(a => `<option value="${esc(a.id)}">${esc(accIcon(a) + ' ' + accountName(a.id) + ' — ' + formatVND(accountBalance(a)))}</option>`).join('');
+            document.getElementById('ge-amount').value = dep && c.monthly > 0 ? new Intl.NumberFormat('vi-VN').format(Math.ceil(c.monthly / 1000) * 1000) : '';
+            document.getElementById('ge-date').value = localDateStr();
+            document.getElementById('ge-note').value = '';
+            document.getElementById('ge-hint').textContent = dep
+                ? (c.monthly > 0 ? 'Đã điền sẵn mức gợi ý mỗi tháng. Tiền sẽ trừ khỏi tài khoản bạn chọn và nằm trong quỹ này.' : 'Tiền sẽ trừ khỏi tài khoản bạn chọn và nằm trong quỹ này.')
+                : 'Tiền rút ra sẽ cộng lại vào tài khoản bạn chọn (hoặc chỉ giảm quỹ nếu không chọn).';
+            document.getElementById('ge-submit').textContent = dep ? 'Trích vào quỹ' : 'Rút khỏi quỹ';
+            const m = document.getElementById('goal-entry-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeGoalEntry() {
+            const m = document.getElementById('goal-entry-modal'); m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function saveGoalEntry(e) {
+            e.preventDefault();
+            const g = appState.goals.find(x => x.id === geContext.id); if (!g) return;
+            const kind = geContext.kind, amount = parseCurrencyString(document.getElementById('ge-amount').value);
+            const accountId = document.getElementById('ge-account').value || null;
+            if (amount <= 0) { showToast('Vui lòng nhập số tiền hợp lệ!', 'error'); return; }
+            if (kind === 'withdraw' && amount > goalSaved(g)) { showToast('Số tiền rút vượt quá số dư của quỹ!', 'error'); return; }
+            const apply = () => {
+                g.entries.unshift({ id: 'ge_' + Date.now(), kind, amount, accountId, date: document.getElementById('ge-date').value || localDateStr(), note: document.getElementById('ge-note').value.trim() });
+                saveData(); closeGoalEntry(); updateAllUI();
+                showToast((kind === 'deposit' ? 'Đã trích ' : 'Đã rút ') + formatVND(amount) + (kind === 'deposit' ? ' vào quỹ ' : ' từ quỹ ') + g.name + '. Quỹ hiện có ' + formatVND(goalSaved(g)));
+            };
+            if (kind === 'deposit' && accountId) guardBalance(accountId, amount, apply); else apply();
+        }
+        function deleteGoal(id) {
+            openConfirmModal({
+                title: 'Xóa quỹ này?', message: 'Mục tiêu và lịch sử trích quỹ sẽ bị xóa. Số tiền đã trích từ tài khoản sẽ được hoàn lại vào số dư tài khoản.',
+                iconHtml: '<i class="fa-solid fa-trash-can"></i>', iconBg: 'bg-rose-100 text-rose-600',
+                confirmText: 'Xóa quỹ', confirmColor: 'bg-rose-600 hover:bg-rose-700',
+                onConfirm: () => { appState.goals = appState.goals.filter(g => g.id !== id); saveData(); updateAllUI(); }
+            });
+        }
+        function renderGoals() {
+            const list = document.getElementById('goal-list');
+            if (!list) return;
+            list.innerHTML = '';
+            document.getElementById('goal-empty').classList.toggle('hidden', appState.goals.length > 0);
+            let ts = 0, tt = 0, tm = 0;
+            appState.goals.forEach(g => {
+                const c = goalCalc(g), t = GOAL_TYPES[g.type] || GOAL_TYPES.other;
+                ts += c.saved; tt += g.target; tm += c.monthly;
+                const pctInc = curIncome() > 0 && c.monthly > 0 ? ` (~${(c.monthly / curIncome() * 100).toFixed(1)}% thu nhập ${monthLabel(viewMonth).toLowerCase()})` : '';
+                const status = c.done ? '<span class="font-semibold text-emerald-600">🎉 Đã đủ tiền!</span>'
+                    : c.overdue ? '<span class="font-semibold text-rose-600">Đã quá hạn, còn thiếu ' + formatVND(c.remain) + '</span>'
+                    : `<span class="font-semibold text-sky-600">Còn ${c.monthsLeft} tháng</span>`;
+                const hist = g.entries.length ? `<details class="mt-3"><summary class="text-xs font-semibold text-slate-600 cursor-pointer">Lịch sử trích quỹ (${g.entries.length})</summary><div class="mt-2 space-y-1">` +
+                    g.entries.map(en => `<div class="flex items-center justify-between text-[11px] py-1 border-t border-slate-100"><span class="text-slate-500">${fmtDMY(en.date)} · ${en.accountId ? accountChip(en.accountId) : 'Tiền ngoài app'}${en.note ? ' · ' + esc(en.note) : ''}</span>
+                        <span class="flex items-center gap-2"><strong class="${en.kind === 'withdraw' ? 'text-rose-600' : 'text-violet-600'}">${en.kind === 'withdraw' ? '−' : '+'}${formatVND(en.amount)}</strong>
+                        <button onclick="deleteLedgerItem('goal','${en.id}')" class="text-slate-400 hover:text-rose-600" title="Xóa"><i class="fa-solid fa-xmark"></i></button></span></div>`).join('') + '</div></details>' : '';
+                const d = document.createElement('div');
+                d.className = 'bg-white rounded-2xl p-5 card-shadow border border-slate-100';
+                d.innerHTML = `<div class="flex justify-between items-start gap-2">
+                        <div class="min-w-0"><p class="text-2xl leading-none mb-1">${t[0]}</p><h4 class="font-bold text-slate-800 truncate">${esc(g.name)}</h4><p class="text-[11px] text-slate-400">${t[1]} · hạn ${fmtDMY(g.date)}</p></div>
+                        <button onclick="deleteGoal('${g.id}')" class="text-slate-400 hover:text-rose-600 p-1" title="Xóa"><i class="fa-solid fa-trash-can text-xs"></i></button></div>
+                    <p class="text-xl font-bold text-violet-600 mt-2">${formatVND(c.saved)} <span class="text-xs font-medium text-slate-400">/ ${formatVND(g.target)}</span></p>
+                    <div class="h-2 rounded-full bg-slate-200 overflow-hidden my-2"><div class="h-full bg-violet-500" style="width:${c.pct}%"></div></div>
+                    <p class="text-xs text-slate-500">${c.pct}% · ${status}</p>
+                    ${c.monthly > 0 ? `<p class="text-xs text-slate-600 mt-2 p-2.5 rounded-xl bg-violet-50">Nên trích <strong>${formatVND(c.monthly)}</strong>/tháng${pctInc} để đạt đúng hạn.</p>` : ''}
+                    ${hist}
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <button onclick="openGoalEntry('${g.id}','deposit')" class="py-2 rounded-xl text-xs font-semibold bg-violet-600 text-white hover:bg-violet-700 transition">+ Trích vào quỹ</button>
+                        <button onclick="openGoalEntry('${g.id}','withdraw')" class="py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Rút từ quỹ</button>
+                    </div>`;
+                list.appendChild(d);
+            });
+            document.getElementById('gp-saved').innerText = formatVND(ts);
+            document.getElementById('gp-target').innerText = formatVND(tt);
+            document.getElementById('gp-monthly').innerText = formatVND(tm);
+            document.getElementById('gp-monthly-pct').innerText = curIncome() > 0 && tm > 0 ? `~${(tm / curIncome() * 100).toFixed(1)}% thu nhập ${monthLabel(viewMonth).toLowerCase()}` : '';
+        }
+
         // ==================== INITIALIZATION ====================
         window.addEventListener('load', function() {
             // Set default date inputs to today
@@ -2553,6 +2744,7 @@
             document.getElementById('inc-date').value = today;
             syncLoanDue();
             toggleAccFields();
+            document.getElementById('goal-date').value = addMonthsYMD(today, 12);
             setTxMode('expense');
             applyTheme();
             applyAppearance();
